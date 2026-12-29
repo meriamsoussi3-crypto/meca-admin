@@ -1,0 +1,1060 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Meca.C | لوحة إدارة وإضافة قطع الغيار</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Cairo & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800&family=Inter:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            slateInd: '#1f2a38',
+            slateIndDark: '#161e29',
+            amberInd: '#f4b400',
+            amberIndDark: '#d49b00',
+            bgLight: '#f4f6f8'
+          },
+          fontFamily: {
+            sans: ['Cairo', 'Inter', 'sans-serif']
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Smooth hover transition for cards */
+    .part-card {
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .part-card:hover {
+      transform: translateY(-2px);
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body class="font-sans bg-bgLight text-slate-800 antialiased min-h-screen flex flex-col overflow-x-hidden">
+
+  <!-- ==================== LOCK SCREEN OVERLAY (شاشة قفل الإدارة) ==================== -->
+  <div id="lock-screen" class="fixed inset-0 z-[100] bg-slateInd flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-slateIndDark/95 rounded-2xl border-2 border-amberInd/30 shadow-2xl p-6 sm:p-8 relative">
+      <!-- Language Toggle on Lock Screen -->
+      <div class="flex justify-end mb-4">
+        <button id="lang-toggle-lock" type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 text-white text-xs font-extrabold border border-amberInd/60 hover:bg-white/20 transition-all"
+          dir="ltr">
+          <span class="text-amberInd">🌐</span>
+          <span class="lang-toggle-label">Français 🇫🇷</span>
+        </button>
+      </div>
+
+      <!-- Brand Logo -->
+      <div class="flex flex-col items-center text-center mb-6">
+        <div class="w-16 h-16 rounded-2xl bg-slateInd border-2 border-amberInd flex items-center justify-center shadow-lg mb-3">
+          <svg class="w-9 h-9 text-amberInd" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 15.5A3.5 3.5 0 0 1 8.5 12 3.5 3.5 0 0 1 12 8.5a3.5 3.5 0 0 1 3.5 3.5 3.5 3.5 0 0 1-3.5 3.5m7.43-2.53c.04-.32.07-.64.07-.97 0-.33-.03-.66-.07-1l2.11-1.63c.19-.15.24-.42.12-.64l-2-3.46c-.12-.22-.39-.31-.61-.22l-2.49 1c-.52-.39-1.06-.73-1.69-.98l-.37-2.65A.506.506 0 0 0 14 2h-4c-.25 0-.46.18-.5.42l-.37 2.65c-.63.25-1.17.59-1.69.98l-2.49-1c-.22-.09-.49 0-.61.22l-2 3.46c-.13.22-.07.49.12.64L4.57 11c-.04.34-.07.67-.07 1 0 .33.03.65.07.97l-2.11 1.66c-.19.15-.25.42-.12.64l2 3.46c.12.22.39.3.61.22l2.49-1.01c.52.4 1.06.74 1.69.99l.37 2.65c.04.24.25.42.5.42h4c.25 0 .46-.18.5-.42l.37-2.65c.63-.26 1.17-.59 1.69-.99l2.49 1.01c.22.08.49 0 .61-.22l2-3.46c.12-.22.07-.49-.12-.64l-2.11-1.66Z"/>
+          </svg>
+        </div>
+        <span class="text-3xl font-extrabold tracking-tight text-white mb-1" dir="ltr">
+          Meca<span class="text-amberInd">.C</span>
+        </span>
+        <h2 id="lock-title" class="text-lg sm:text-xl font-extrabold text-amberInd mt-1">
+          دخول الإدارة
+        </h2>
+        <p id="lock-subtitle" class="text-xs sm:text-sm text-slate-300 font-medium mt-1">
+          الرجاء إدخال كلمة المرور للوصول إلى لوحة إدارة قطع الغيار
+        </p>
+      </div>
+
+      <!-- Login Form -->
+      <form id="login-form" class="space-y-4">
+        <div>
+          <label for="password-input" id="lock-label" class="block text-xs sm:text-sm font-bold text-slate-200 mb-1.5">
+            كلمة المرور
+          </label>
+          <div class="relative">
+            <input id="password-input" type="password" autocomplete="current-password" required
+              placeholder="••••••••"
+              class="w-full px-4 py-3 rounded-xl bg-slateInd border border-slate-600 text-white text-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amberInd focus:border-amberInd transition-all" />
+            <button id="toggle-password-btn" type="button" aria-label="Show/Hide Password"
+              class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-amberInd p-1 transition-colors">
+              <!-- Eye Open Icon -->
+              <svg id="eye-open-icon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+              </svg>
+              <!-- Eye Closed Icon -->
+              <svg id="eye-closed-icon" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Error Message -->
+        <p id="login-error" class="hidden text-xs sm:text-sm font-bold text-red-400 bg-red-500/10 border border-red-500/30 rounded-xl px-3.5 py-2.5 text-center">
+          كلمة المرور غير صحيحة، حاول مرة أخرى.
+        </p>
+
+        <button type="submit"
+          class="w-full py-3.5 px-6 rounded-xl bg-amberInd hover:bg-amberIndDark text-slateInd font-extrabold text-base shadow-lg transition-all flex items-center justify-center gap-2">
+          <span>🔒</span>
+          <span id="lock-submit-text">دخول</span>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="toast" class="fixed bottom-5 left-5 z-50 hidden max-w-sm rounded-xl bg-slateInd text-white px-5 py-3.5 shadow-2xl border-r-4 border-amberInd flex items-center gap-3 text-sm font-bold">
+    <span id="toast-icon">✅</span>
+    <span id="toast-msg"></span>
+  </div>
+
+  <!-- ==================== DELETE CONFIRMATION MODAL ==================== -->
+  <div id="delete-modal" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
+      <h3 id="delete-modal-title" class="text-lg font-extrabold text-slateInd mb-2">تأكيد الحذف</h3>
+      <p class="text-sm text-slate-600 mb-6" id="delete-modal-text">
+        هل أنت متأكد من حذف هذه القطعة؟ لا يمكن التراجع عن هذا الإجراء.
+      </p>
+      <div class="flex items-center justify-end gap-3">
+        <button id="cancel-delete-btn" type="button" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm hover:bg-slate-200 transition-colors">
+          إلغاء
+        </button>
+        <button id="confirm-delete-btn" type="button" class="px-5 py-2.5 rounded-xl bg-red-600 text-white font-bold text-sm hover:bg-red-700 transition-colors shadow-sm">
+          حذف
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== HEADER ==================== -->
+  <header class="bg-white shadow-sm border-b-4 border-amberInd sticky top-0 z-40">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+          <!-- Mobile Language Switcher & Logout -->
+          <div class="sm:hidden flex items-center gap-2">
+            <button id="lang-toggle-mobile" type="button"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slateInd text-white text-xs font-extrabold border-2 border-amberInd shadow-sm hover:bg-slateIndDark transition-all"
+              dir="ltr">
+              <span class="text-amberInd">🌐</span>
+              <span class="lang-toggle-label">FR | عربي</span>
+            </button>
+            <button id="logout-btn-mobile" type="button"
+              class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-red-50 text-red-600 text-xs font-extrabold border border-red-200 hover:bg-red-100 transition-all">
+              <span>🚪</span>
+              <span class="logout-btn-label">خروج</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Title & Desktop Language Switcher & Logout -->
+        <div class="flex items-center justify-between sm:justify-end gap-4">
+          <div id="header-title-wrap" class="text-right">
+            <h1 id="header-title" class="text-lg sm:text-xl font-extrabold text-slateInd leading-snug">
+              لوحة إدارة وإضافة قطع الغيار
+            </h1>
+            <p id="header-subtitle" class="text-xs sm:text-sm font-semibold text-slate-500">
+              لوحة الإدارة الخاصة
+            </p>
+          </div>
+
+          <!-- Desktop Language Switcher -->
+          <button id="lang-toggle-desktop" type="button"
+            class="hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slateInd text-white text-xs font-extrabold border-2 border-amberInd shadow-sm hover:bg-slateIndDark transition-all shrink-0"
+            dir="ltr">
+            <span class="text-amberInd text-sm">🌐</span>
+            <span class="lang-toggle-label">FR | عربي</span>
+          </button>
+
+          <!-- Desktop Logout / Lock Button -->
+          <button id="logout-btn-desktop" type="button"
+            class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-red-50 text-red-600 text-xs font-extrabold border border-red-200 hover:bg-red-100 transition-all shrink-0">
+            <span>🚪</span>
+            <span class="logout-btn-label">خروج</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTENT ==================== -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+
+    <!-- ==================== 1. ADD / EDIT PART FORM CARD ==================== -->
+    <section class="bg-white rounded-2xl p-5 sm:p-7 shadow-sm border border-slate-200">
+      <div class="flex items-center justify-between gap-3 mb-6 pb-3.5 border-b border-slate-100">
+        <h2 id="form-title" class="text-lg sm:text-xl font-extrabold text-slateInd">
+          إضافة قطعة جديدة
+        </h2>
+        <button id="cancel-edit-btn" type="button" class="hidden px-3.5 py-1.5 rounded-lg bg-slate-100 text-slate-600 text-xs font-bold hover:bg-slate-200 transition-colors">
+          إلغاء التعديل
+        </button>
+      </div>
+
+      <form id="part-form" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <input type="hidden" id="edit-id" value="" />
+
+        <!-- اسم القطعة / Nom de la pièce -->
+        <div>
+          <label for="part-name" class="block text-sm font-bold text-slateInd mb-1.5">
+            <span id="label-name">اسم القطعة</span>
+            <span class="text-red-500">*</span>
+          </label>
+          <input id="part-name" type="text" required
+            placeholder="مضخة هيدروليكية Allison"
+            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-amberInd focus:border-amberInd transition-all" />
+        </div>
+
+        <!-- المرجع / Référence -->
+        <div>
+          <label for="part-ref" id="label-ref" class="block text-sm font-bold text-slateInd mb-1.5">
+            المرجع
+          </label>
+          <input id="part-ref" type="text" dir="ltr"
+            placeholder="REF-ALLISON-4500"
+            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm text-left focus:outline-none focus:ring-2 focus:ring-amberInd focus:border-amberInd transition-all" />
+        </div>
+
+        <!-- الفئة / Catégorie -->
+        <div>
+          <label for="part-category" id="label-category" class="block text-sm font-bold text-slateInd mb-1.5">
+            الفئة
+          </label>
+          <select id="part-category"
+            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-amberInd focus:border-amberInd transition-all">
+            <option value="قطع غيار">قطع غيار</option>
+            <option value="مناولة">مناولة</option>
+            <option value="محركات وعلب سرعة">محركات وعلب سرعة</option>
+            <option value="آليات ثقيلة">آليات ثقيلة</option>
+          </select>
+        </div>
+
+        <!-- حالة القطعة / État de la pièce (Radio Button Box) -->
+        <div>
+          <label id="label-state" class="block text-sm font-bold text-slateInd mb-1.5">
+            حالة القطعة
+          </label>
+          <div class="rounded-xl border border-slateInd/40 bg-bgLight p-2.5 grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <!-- Choice 1: Neuve -->
+            <label class="flex items-center gap-2.5 px-3 py-2 rounded-lg bg-white border border-slate-200 cursor-pointer hover:border-amberInd transition-colors has-[:checked]:border-slateInd has-[:checked]:bg-amberInd/10">
+              <input type="radio" name="part-state" value="neuve" checked
+                class="w-4 h-4 accent-slateInd cursor-pointer" />
+              <span id="label-state-new" class="text-sm font-bold text-slateInd">جديدة ✨</span>
+            </label>
+            <!-- Choice 2: Reconditionnée -->
+            <label class="flex items-center gap-2.5 px-3 py-2 rounded-lg bg-white border border-slate-200 cursor-pointer hover:border-amberInd transition-colors has-[:checked]:border-slateInd has-[:checked]:bg-amberInd/10">
+              <input type="radio" name="part-state" value="reconditionnee"
+                class="w-4 h-4 accent-slateInd cursor-pointer" />
+              <span id="label-state-recon" class="text-sm font-bold text-slateInd">مجددة 🛠️</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- السعر / Prix (TND) -->
+        <div>
+          <label for="part-price" id="label-price" class="block text-sm font-bold text-slateInd mb-1.5">
+            السعر (TND)
+          </label>
+          <input id="part-price" type="text"
+            placeholder="حسب الطلب"
+            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-amberInd focus:border-amberInd transition-all" />
+        </div>
+
+        <!-- رابط الصورة (اختياري) -->
+        <div>
+          <label for="part-image-url" id="label-image-url" class="block text-sm font-bold text-slateInd mb-1.5">
+            رابط الصورة (اختياري)
+          </label>
+          <input id="part-image-url" type="url" dir="ltr"
+            placeholder="https://..."
+            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm text-left focus:outline-none focus:ring-2 focus:ring-amberInd focus:border-amberInd transition-all" />
+        </div>
+
+        <!-- الوصف / Description -->
+        <div class="md:col-span-2">
+          <label for="part-desc" id="label-desc" class="block text-sm font-bold text-slateInd mb-1.5">
+            الوصف
+          </label>
+          <textarea id="part-desc" rows="3"
+            placeholder="تفاصيل القطعة، التوافق مع الماركات (Toyota, Linde, CAT, Allison...)"
+            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-amberInd focus:border-amberInd transition-all"></textarea>
+        </div>
+
+        <!-- صورة القطعة / Image Upload -->
+        <div class="md:col-span-2">
+          <label id="label-image" class="block text-sm font-bold text-slateInd mb-1.5">
+            صورة القطعة
+          </label>
+          <div class="flex flex-wrap items-center gap-4 p-3.5 rounded-xl bg-bgLight border border-dashed border-slate-300">
+            <label for="part-image-file" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-300 text-slateInd text-sm font-bold cursor-pointer hover:bg-slate-50 shadow-sm transition-colors">
+              <svg class="w-4 h-4 text-slateInd" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 4v12m0-12L8 8m4-4l4 4"/>
+              </svg>
+              <span id="label-choose-image">إرفاق صورة من الهاتف</span>
+            </label>
+            <input id="part-image-file" type="file" accept="image/*" class="hidden" />
+
+            <!-- Instant Thumbnail Preview -->
+            <div id="image-preview-wrap" class="hidden relative">
+              <img id="image-preview" src="" alt="Preview" class="w-16 h-16 object-cover rounded-xl border border-slate-300 shadow-sm bg-white" />
+              <button id="clear-image-btn" type="button" title="Remove"
+                class="absolute -top-2 -left-2 w-5 h-5 rounded-full bg-red-600 text-white text-xs font-bold flex items-center justify-center shadow hover:bg-red-700">
+                ×
+              </button>
+            </div>
+            <span id="image-file-name" class="text-xs text-slate-500 font-medium">لم يتم اختيار صورة من الهاتف</span>
+          </div>
+        </div>
+
+        <!-- Submit Button -->
+        <div class="md:col-span-2 pt-1">
+          <button id="submit-btn" type="submit"
+            class="w-full py-3.5 px-6 rounded-xl bg-amberInd hover:bg-amberIndDark text-slateInd font-extrabold text-base shadow-md transition-all flex items-center justify-center gap-2">
+            <span id="submit-icon">⊕</span>
+            <span id="submit-text">إضافة القطعة</span>
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- ==================== 2. MANAGE CURRENT PARTS SECTION ==================== -->
+    <section class="bg-white rounded-2xl p-5 sm:p-7 shadow-sm border border-slate-200 space-y-5">
+      <!-- Title & Export JSON -->
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3.5 border-b border-slate-100">
+        <div class="flex items-center gap-2.5">
+          <h2 id="list-title" class="text-lg sm:text-xl font-extrabold text-slateInd">
+            معرض وإدارة قطع الغيار الحالية
+          </h2>
+          <span id="parts-count" class="px-2.5 py-0.5 rounded-full bg-slateInd text-amberInd text-xs font-bold">0</span>
+        </div>
+
+        <button id="export-json-btn" type="button"
+          class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-slateInd text-white text-xs sm:text-sm font-bold hover:bg-slateIndDark transition-colors shadow-sm">
+          <svg class="w-4 h-4 text-amberInd" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4"/>
+          </svg>
+          <span id="export-json-text">تصدير JSON</span>
+        </button>
+      </div>
+
+      <!-- Search Bar & Filter Pills -->
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <!-- Filter Pills -->
+        <div id="filter-bar" class="flex flex-wrap gap-2">
+          <button data-filter="الكل" class="filter-btn px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold bg-slateInd text-white shadow-sm transition-all">
+            الكل
+          </button>
+          <button data-filter="قطع غيار" class="filter-btn px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold bg-bgLight text-slateInd hover:bg-amberInd/20 transition-all">
+            قطع غيار
+          </button>
+          <button data-filter="مناولة" class="filter-btn px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold bg-bgLight text-slateInd hover:bg-amberInd/20 transition-all">
+            مناولة
+          </button>
+          <button data-filter="محركات وعلب سرعة" class="filter-btn px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold bg-bgLight text-slateInd hover:bg-amberInd/20 transition-all">
+            محركات وعلب سرعة
+          </button>
+          <button data-filter="آليات ثقيلة" class="filter-btn px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold bg-bgLight text-slateInd hover:bg-amberInd/20 transition-all">
+            آليات ثقيلة
+          </button>
+        </div>
+
+        <!-- Search Input -->
+        <div class="relative w-full md:w-72">
+          <svg id="search-icon" class="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z"/>
+          </svg>
+          <input id="search-input" type="text" placeholder="ابحث بالاسم أو المرجع..."
+            class="w-full pr-10 pl-4 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amberInd" />
+        </div>
+      </div>
+
+      <!-- Parts List -->
+      <div id="parts-list" class="space-y-3.5">
+        <!-- Rendered dynamically -->
+      </div>
+
+      <!-- Empty State -->
+      <div id="empty-state" class="hidden py-10 text-center rounded-xl border border-dashed border-slate-300 bg-bgLight">
+        <p class="text-3xl mb-2">🔍</p>
+        <p id="empty-state-text" class="text-sm font-bold text-slateInd">لا توجد قطع مطابقة لبحثك حالياً.</p>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="bg-slateIndDark text-slate-400 py-4 px-4 text-center text-xs border-t border-white/10 mt-6">
+    <p id="footer-text">&copy; 2026 <strong class="text-white">Meca.C</strong> — لوحة إدارة قطع الغيار • قربا - نابل، تونس</p>
+  </footer>
+
+  <!-- ==================== JAVASCRIPT ==================== -->
+  <script>
+    // =========================================================================
+    // إعداد كلمة مرور الإدارة (يمكنك تغييرها من هنا بسهولة)
+    // Mot de passe administrateur (modifiable facilement ici)
+    // =========================================================================
+    const ADMIN_PASSWORD = 'meca2026';
+    const AUTH_SESSION_KEY = 'mecac_admin_unlocked_v1';
+
+    const STORAGE_KEY = 'mecac_admin_parts_v1';
+    const LANG_KEY = 'mecac_admin_lang_v1';
+
+    // Translations dictionary (Arabic & French)
+    const TRANSLATIONS = {
+      ar: {
+        dir: 'rtl',
+        pageTitle: 'Meca.C | لوحة إدارة وإضافة قطع الغيار',
+        langToggleLabel: 'Français 🇫🇷',
+        logoutLabel: 'خروج',
+        lockTitle: 'دخول الإدارة',
+        lockSubtitle: 'الرجاء إدخال كلمة المرور للوصول إلى لوحة إدارة قطع الغيار',
+        lockLabel: 'كلمة المرور',
+        lockSubmit: 'دخول',
+        lockError: 'كلمة المرور غير صحيحة، حاول مرة أخرى.',
+        headerTitle: 'لوحة إدارة وإضافة قطع الغيار',
+        headerSubtitle: 'لوحة الإدارة الخاصة',
+        formTitleAdd: 'إضافة قطعة جديدة',
+        formTitleEdit: 'تعديل بيانات القطعة',
+        cancelEdit: 'إلغاء التعديل',
+        labelName: 'اسم القطعة',
+        phName: 'مضخة هيدروليكية Allison',
+        labelRef: 'المرجع',
+        phRef: 'REF-ALLISON-4500',
+        labelCategory: 'الفئة',
+        labelState: 'حالة القطعة',
+        labelStateNew: 'جديدة ✨',
+        labelStateRecon: 'مجددة 🛠️',
+        labelPrice: 'السعر (TND)',
+        phPrice: 'حسب الطلب',
+        labelImageUrl: 'رابط الصورة (اختياري)',
+        labelDesc: 'الوصف',
+        phDesc: 'تفاصيل القطعة، التوافق مع الماركات (Toyota, Linde, CAT, Allison...)',
+        labelImage: 'صورة القطعة',
+        labelChooseImage: 'إرفاق صورة من الهاتف',
+        noImageSelected: 'لم يتم اختيار صورة من الهاتف',
+        imageAttached: 'صورة مرفقة مسبقاً',
+        submitAdd: 'إضافة القطعة',
+        submitEdit: 'حفظ التعديلات',
+        listTitle: 'معرض وإدارة قطع الغيار الحالية',
+        exportJson: 'تصدير JSON',
+        searchPlaceholder: 'ابحث بالاسم أو المرجع...',
+        emptyState: 'لا توجد قطع مطابقة لبحثك حالياً.',
+        editBtn: 'تعديل',
+        deleteBtn: 'حذف',
+        badgeNew: 'الحالة: جديدة',
+        badgeRecon: 'الحالة: مجددة',
+        deleteModalTitle: 'تأكيد الحذف',
+        deleteModalText: 'هل أنت متأكد من حذف هذه القطعة؟ لا يمكن التراجع عن هذا الإجراء.',
+        cancelBtn: 'إلغاء',
+        confirmDeleteBtn: 'حذف',
+        footerHtml: '&copy; 2026 <strong class="text-white">Meca.C</strong> — لوحة إدارة قطع الغيار • قربا - نابل، تونس',
+        defaultPrice: 'حسب الطلب',
+        toastAdded: 'تمت إضافة القطعة الجديدة بنجاح',
+        toastUpdated: 'تم حفظ التعديلات بنجاح',
+        toastDeleted: 'تم حذف القطعة بنجاح',
+        toastExported: 'تم تصدير ملف النسخة الاحتياطية JSON',
+        toastExportErr: 'حدث خطأ أثناء تصدير الملف',
+        toastSaveErr: 'تعذر الحفظ: حجم الصورة كبير جداً، جرّب صورة أصغر.',
+        filters: {
+          'الكل': 'الكل',
+          'قطع غيار': 'قطع غيار',
+          'مناولة': 'مناولة',
+          'محركات وعلب سرعة': 'محركات وعلب سرعة',
+          'آليات ثقيلة': 'آليات ثقيلة'
+        }
+      },
+      fr: {
+        dir: 'ltr',
+        pageTitle: 'Meca.C | Panneau de gestion des pièces détachées',
+        langToggleLabel: 'العربية 🇹🇳',
+        logoutLabel: 'Déconnexion',
+        lockTitle: 'Accès Administrateur',
+        lockSubtitle: 'Veuillez saisir le mot de passe pour accéder au panneau des pièces',
+        lockLabel: 'Mot de passe',
+        lockSubmit: 'Connexion',
+        lockError: 'Mot de passe incorrect, veuillez réessayer.',
+        headerTitle: 'Panneau de gestion et d’ajout des pièces',
+        headerSubtitle: 'Réservé à l’administrateur',
+        formTitleAdd: 'Ajouter une nouvelle pièce',
+        formTitleEdit: 'Modifier la pièce',
+        cancelEdit: 'Annuler',
+        labelName: 'Nom de la pièce',
+        phName: 'Pompe hydraulique Allison',
+        labelRef: 'Référence',
+        phRef: 'REF-ALLISON-4500',
+        labelCategory: 'Catégorie',
+        labelState: 'État de la pièce',
+        labelStateNew: 'Neuve ✨',
+        labelStateRecon: 'Reconditionnée 🛠️',
+        labelPrice: 'Prix (TND)',
+        phPrice: 'Sur devis',
+        labelImageUrl: 'Lien de l’image (optionnel)',
+        labelDesc: 'Description',
+        phDesc: 'Détails de la pièce, compatibilité (Toyota, Linde, CAT, Allison...)',
+        labelImage: 'Image de la pièce',
+        labelChooseImage: 'Choisir une image',
+        noImageSelected: 'Aucune image sélectionnée',
+        imageAttached: 'Image déjà jointe',
+        submitAdd: 'Ajouter la pièce',
+        submitEdit: 'Enregistrer',
+        listTitle: 'Catalogue et gestion des pièces actuelles',
+        exportJson: 'Exporter JSON',
+        searchPlaceholder: 'Rechercher par nom ou référence...',
+        emptyState: 'Aucune pièce ne correspond à votre recherche.',
+        editBtn: 'Modifier',
+        deleteBtn: 'Supprimer',
+        badgeNew: 'État : Neuve',
+        badgeRecon: 'État : Reconditionnée',
+        deleteModalTitle: 'Confirmer la suppression',
+        deleteModalText: 'Êtes-vous sûr de vouloir supprimer cette pièce ? Cette action est irréversible.',
+        cancelBtn: 'Annuler',
+        confirmDeleteBtn: 'Supprimer',
+        footerHtml: '&copy; 2026 <strong class="text-white">Meca.C</strong> — Gestion des pièces détachées • Korba - Nabeul, Tunisie',
+        defaultPrice: 'Sur devis',
+        toastAdded: 'Pièce ajoutée avec succès',
+        toastUpdated: 'Modifications enregistrées avec succès',
+        toastDeleted: 'Pièce supprimée avec succès',
+        toastExported: 'Sauvegarde JSON exportée avec succès',
+        toastExportErr: 'Erreur lors de l’exportation du fichier',
+        toastSaveErr: 'Échec de l’enregistrement : image trop volumineuse.',
+        filters: {
+          'الكل': 'Tous',
+          'قطع غيار': 'Pièces de rechange',
+          'مناولة': 'Manutention',
+          'محركات وعلب سرعة': 'Moteurs & Boîtes',
+          'آليات ثقيلة': 'Engins Lourds'
+        }
+      }
+    };
+
+    // Pre-loaded sample Meca.C items
+    const DEFAULT_PARTS = [
+      {
+        id: 'mc-part-1',
+        name: 'مضخة هيدروليكية Allison / Pompe hydraulique',
+        ref: 'REF-ALLISON-4500',
+        category: 'قطع غيار',
+        state: 'neuve',
+        price: 'حسب الطلب / Sur devis',
+        desc: 'مضخة هيدروليكية أصلية جديدة عالية الأداء لعلب السرعة الأوتوماتيكية Allison والآليات الصناعية.',
+        image: ''
+      },
+      {
+        id: 'mc-part-2',
+        name: 'علبة سرعة مجددة Allison Transmission',
+        ref: 'REF-GB-ALL-202',
+        category: 'محركات وعلب سرعة',
+        state: 'reconditionnee',
+        price: 'حسب الطلب / Sur devis',
+        desc: 'علبة سرعة أوتوماتيكية Allison مجددة ومفحوصة بالكامل مع ضمان الكفاءة والأداء.',
+        image: ''
+      }
+    ];
+
+    let currentLang = 'ar';
+    let parts = [];
+    let activeFilter = 'الكل';
+    let searchQuery = '';
+    let uploadedImageDataUrl = '';
+    let pendingDeleteId = null;
+
+    // Load language preference
+    function loadLang() {
+      try {
+        const saved = localStorage.getItem(LANG_KEY);
+        if (saved === 'fr' || saved === 'ar') {
+          currentLang = saved;
+        }
+      } catch (e) {
+        console.error('Error loading language:', e);
+      }
+    }
+
+    // Apply language to entire UI
+    function applyLanguage(lang) {
+      currentLang = lang;
+      try {
+        localStorage.setItem(LANG_KEY, lang);
+      } catch (e) {}
+
+      const t = TRANSLATIONS[lang];
+      const htmlEl = document.documentElement;
+      htmlEl.lang = lang;
+      htmlEl.dir = t.dir;
+      document.title = t.pageTitle;
+
+      // Toggle buttons text
+      document.querySelectorAll('.lang-toggle-label').forEach(el => {
+        el.textContent = t.langToggleLabel;
+      });
+
+      // Logout buttons text
+      document.querySelectorAll('.logout-btn-label').forEach(el => {
+        el.textContent = t.logoutLabel;
+      });
+
+      // Lock screen translations & eye button alignment
+      document.getElementById('lock-title').textContent = t.lockTitle;
+      document.getElementById('lock-subtitle').textContent = t.lockSubtitle;
+      document.getElementById('lock-label').textContent = t.lockLabel;
+      document.getElementById('lock-submit-text').textContent = t.lockSubmit;
+      document.getElementById('login-error').textContent = t.lockError;
+
+      const eyeBtn = document.getElementById('toggle-password-btn');
+      if (lang === 'ar') {
+        eyeBtn.classList.remove('right-3');
+        eyeBtn.classList.add('left-3');
+      } else {
+        eyeBtn.classList.remove('left-3');
+        eyeBtn.classList.add('right-3');
+      }
+
+      // Header alignment
+      const titleWrap = document.getElementById('header-title-wrap');
+      titleWrap.className = lang === 'ar' ? 'text-right' : 'text-left';
+      document.getElementById('header-title').textContent = t.headerTitle;
+      document.getElementById('header-subtitle').textContent = t.headerSubtitle;
+
+      // Toast position & border
+      const toast = document.getElementById('toast');
+      if (lang === 'ar') {
+        toast.classList.remove('right-5', 'border-l-4');
+        toast.classList.add('left-5', 'border-r-4');
+      } else {
+        toast.classList.remove('left-5', 'border-r-4');
+        toast.classList.add('right-5', 'border-l-4');
+      }
+
+      // Form labels & placeholders
+      const isEditing = !!document.getElementById('edit-id').value;
+      document.getElementById('form-title').textContent = isEditing ? t.formTitleEdit : t.formTitleAdd;
+      document.getElementById('cancel-edit-btn').textContent = t.cancelEdit;
+      document.getElementById('label-name').textContent = t.labelName;
+      document.getElementById('part-name').placeholder = t.phName;
+      document.getElementById('label-ref').textContent = t.labelRef;
+      document.getElementById('part-ref').placeholder = t.phRef;
+      document.getElementById('label-category').textContent = t.labelCategory;
+      document.getElementById('label-state').textContent = t.labelState;
+      document.getElementById('label-state-new').textContent = t.labelStateNew;
+      document.getElementById('label-state-recon').textContent = t.labelStateRecon;
+      document.getElementById('label-price').textContent = t.labelPrice;
+      document.getElementById('part-price').placeholder = t.phPrice;
+      document.getElementById('label-image-url').textContent = t.labelImageUrl;
+      document.getElementById('label-desc').textContent = t.labelDesc;
+      document.getElementById('part-desc').placeholder = t.phDesc;
+      document.getElementById('label-image').textContent = t.labelImage;
+      document.getElementById('label-choose-image').textContent = t.labelChooseImage;
+      document.getElementById('submit-text').textContent = isEditing ? t.submitEdit : t.submitAdd;
+
+      const fileInput = document.getElementById('part-image-file');
+      const fileNameEl = document.getElementById('image-file-name');
+      if (!fileInput.files.length) {
+        fileNameEl.textContent = uploadedImageDataUrl ? t.imageAttached : t.noImageSelected;
+      }
+
+      // Category select options
+      const catSelect = document.getElementById('part-category');
+      Array.from(catSelect.options).forEach(opt => {
+        if (t.filters[opt.value]) opt.textContent = t.filters[opt.value];
+      });
+
+      // List header, search, empty state
+      document.getElementById('list-title').textContent = t.listTitle;
+      document.getElementById('export-json-text').textContent = t.exportJson;
+      const searchInput = document.getElementById('search-input');
+      const searchIcon = document.getElementById('search-icon');
+      searchInput.placeholder = t.searchPlaceholder;
+      if (lang === 'ar') {
+        searchIcon.classList.remove('left-3.5');
+        searchIcon.classList.add('right-3.5');
+        searchInput.classList.remove('pl-10', 'pr-4');
+        searchInput.classList.add('pr-10', 'pl-4');
+      } else {
+        searchIcon.classList.remove('right-3.5');
+        searchIcon.classList.add('left-3.5');
+        searchInput.classList.remove('pr-10', 'pl-4');
+        searchInput.classList.add('pl-10', 'pr-4');
+      }
+      document.getElementById('empty-state-text').textContent = t.emptyState;
+
+      // Filter pills text
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        const key = btn.dataset.filter;
+        if (t.filters[key]) btn.textContent = t.filters[key];
+      });
+
+      // Delete Modal
+      document.getElementById('delete-modal-title').textContent = t.deleteModalTitle;
+      document.getElementById('delete-modal-text').textContent = t.deleteModalText;
+      document.getElementById('cancel-delete-btn').textContent = t.cancelBtn;
+      document.getElementById('confirm-delete-btn').textContent = t.confirmDeleteBtn;
+
+      // Footer
+      document.getElementById('footer-text').innerHTML = t.footerHtml;
+
+      // Re-render parts cards in selected language
+      renderParts();
+    }
+
+    // Bind language toggle buttons
+    document.getElementById('lang-toggle-desktop').addEventListener('click', () => {
+      applyLanguage(currentLang === 'ar' ? 'fr' : 'ar');
+    });
+    document.getElementById('lang-toggle-mobile').addEventListener('click', () => {
+      applyLanguage(currentLang === 'ar' ? 'fr' : 'ar');
+    });
+    document.getElementById('lang-toggle-lock').addEventListener('click', () => {
+      applyLanguage(currentLang === 'ar' ? 'fr' : 'ar');
+    });
+
+    // ==================== LOCK SCREEN LOGIC ====================
+    const lockScreen = document.getElementById('lock-screen');
+    const loginForm = document.getElementById('login-form');
+    const passwordInput = document.getElementById('password-input');
+    const loginError = document.getElementById('login-error');
+    const togglePasswordBtn = document.getElementById('toggle-password-btn');
+    const eyeOpenIcon = document.getElementById('eye-open-icon');
+    const eyeClosedIcon = document.getElementById('eye-closed-icon');
+
+    function isUnlocked() {
+      try {
+        return sessionStorage.getItem(AUTH_SESSION_KEY) === 'true';
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function updateLockState() {
+      if (isUnlocked()) {
+        lockScreen.classList.add('hidden');
+      } else {
+        lockScreen.classList.remove('hidden');
+        passwordInput.value = '';
+        loginError.classList.add('hidden');
+      }
+    }
+
+    // Show/Hide password toggle
+    togglePasswordBtn.addEventListener('click', () => {
+      const isPassword = passwordInput.type === 'password';
+      passwordInput.type = isPassword ? 'text' : 'password';
+      eyeOpenIcon.classList.toggle('hidden', isPassword);
+      eyeClosedIcon.classList.toggle('hidden', !isPassword);
+    });
+
+    // Handle login submit
+    loginForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (passwordInput.value === ADMIN_PASSWORD) {
+        try {
+          sessionStorage.setItem(AUTH_SESSION_KEY, 'true');
+        } catch (err) {}
+        loginError.classList.add('hidden');
+        passwordInput.value = '';
+        lockScreen.classList.add('hidden');
+      } else {
+        loginError.classList.remove('hidden');
+        passwordInput.focus();
+      }
+    });
+
+    // Handle logout / lock
+    function handleLogout() {
+      try {
+        sessionStorage.removeItem(AUTH_SESSION_KEY);
+      } catch (err) {}
+      updateLockState();
+    }
+
+    document.getElementById('logout-btn-desktop').addEventListener('click', handleLogout);
+    document.getElementById('logout-btn-mobile').addEventListener('click', handleLogout);
+      return TRANSLATIONS[currentLang].filters[category] || category;
+    }
+
+    // Render parts list
+    function renderParts() {
+      const list = document.getElementById('parts-list');
+      const empty = document.getElementById('empty-state');
+      const countEl = document.getElementById('parts-count');
+      const t = TRANSLATIONS[currentLang];
+
+      const q = searchQuery.trim().toLowerCase();
+      const filtered = parts.filter(p => {
+        const matchCat = activeFilter === 'الكل' || p.category === activeFilter;
+        const matchSearch = !q ||
+          (p.name || '').toLowerCase().includes(q) ||
+          (p.ref || '').toLowerCase().includes(q) ||
+          (p.desc || '').toLowerCase().includes(q);
+        return matchCat && matchSearch;
+      });
+
+      countEl.textContent = filtered.length;
+      list.innerHTML = '';
+
+      if (filtered.length === 0) {
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+
+      filtered.forEach(part => {
+        const isNeuve = part.state !== 'reconditionnee';
+        const stateBadge = isNeuve
+          ? `<span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-200">${t.badgeNew}</span>`
+          : `<span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-extrabold bg-amber-100 text-amber-800 border border-amber-200">${t.badgeRecon}</span>`;
+
+        const thumbHtml = part.image
+          ? `<img src="${esc(part.image)}" alt="${esc(part.name)}" class="w-20 h-20 rounded-xl object-cover border border-slate-200 bg-white shrink-0" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
+             <div class="hidden w-20 h-20 rounded-xl bg-bgLight border border-slate-200 items-center justify-center shrink-0">${getPlaceholderSvg(part.category)}</div>`
+          : `<div class="w-20 h-20 rounded-xl bg-bgLight border border-slate-200 flex items-center justify-center shrink-0">${getPlaceholderSvg(part.category)}</div>`;
+
+        const card = document.createElement('article');
+        card.className = 'part-card bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4';
+        card.innerHTML = `
+          <div class="flex items-start gap-4 min-w-0 flex-1">
+            ${thumbHtml}
+            <div class="min-w-0 flex-1 space-y-1.5">
+              <div class="flex flex-wrap items-center gap-2">
+                <h3 class="text-base sm:text-lg font-extrabold text-slateInd">${esc(part.name)}</h3>
+                <span class="px-2.5 py-0.5 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-bold border border-slate-200">
+                  ${esc(getCategoryLabel(part.category))}
+                </span>
+              </div>
+              <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold text-slate-500">
+                ${part.ref ? `<span dir="ltr" class="font-mono text-slate-600">${esc(part.ref)}</span>` : ''}
+                ${part.price ? `<span class="text-slateInd font-bold">• ${esc(part.price)}</span>` : ''}
+              </div>
+              ${part.desc ? `<p class="text-xs sm:text-sm text-slate-600 leading-relaxed line-clamp-2">${esc(part.desc)}</p>` : ''}
+              <div class="pt-1">
+                ${stateBadge}
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 shrink-0 sm:self-end">
+            <button data-edit="${esc(part.id)}" class="edit-btn flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-white border border-slate-300 text-slateInd text-xs font-bold hover:bg-slate-50 transition-colors">
+              <span>✏️</span>
+              <span>${t.editBtn}</span>
+            </button>
+            <button data-delete="${esc(part.id)}" class="delete-btn flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-white border border-red-200 text-red-600 text-xs font-bold hover:bg-red-50 transition-colors">
+              <span>🗑️</span>
+              <span>${t.deleteBtn}</span>
+            </button>
+          </div>
+        `;
+        list.appendChild(card);
+      });
+
+      // Bind Edit & Delete buttons
+      list.querySelectorAll('.edit-btn').forEach(btn => {
+        btn.addEventListener('click', () => startEdit(btn.dataset.edit));
+      });
+      list.querySelectorAll('.delete-btn').forEach(btn => {
+        btn.addEventListener('click', () => openDeleteModal(btn.dataset.delete));
+      });
+    }
+
+    // Filter pills
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.filter-btn').forEach(b => {
+          b.classList.remove('bg-slateInd', 'text-white', 'shadow-sm');
+          b.classList.add('bg-bgLight', 'text-slateInd');
+        });
+        btn.classList.add('bg-slateInd', 'text-white', 'shadow-sm');
+        btn.classList.remove('bg-bgLight', 'text-slateInd');
+        activeFilter = btn.dataset.filter;
+        renderParts();
+      });
+    });
+
+    // Search bar
+    document.getElementById('search-input').addEventListener('input', (e) => {
+      searchQuery = e.target.value;
+      renderParts();
+    });
+
+    // Image upload from phone gallery
+    const imageFileInput = document.getElementById('part-image-file');
+    const imageUrlInput = document.getElementById('part-image-url');
+    const previewWrap = document.getElementById('image-preview-wrap');
+    const previewImg = document.getElementById('image-preview');
+    const fileNameLabel = document.getElementById('image-file-name');
+    const clearImageBtn = document.getElementById('clear-image-btn');
+
+    imageFileInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        uploadedImageDataUrl = ev.target.result;
+        previewImg.src = uploadedImageDataUrl;
+        previewWrap.classList.remove('hidden');
+        fileNameLabel.textContent = file.name;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    clearImageBtn.addEventListener('click', () => {
+      uploadedImageDataUrl = '';
+      imageFileInput.value = '';
+      previewImg.src = '';
+      previewWrap.classList.add('hidden');
+      fileNameLabel.textContent = TRANSLATIONS[currentLang].noImageSelected;
+    });
+
+    // Form Add / Edit Logic
+    const form = document.getElementById('part-form');
+    const editIdInput = document.getElementById('edit-id');
+    const formTitle = document.getElementById('form-title');
+    const cancelEditBtn = document.getElementById('cancel-edit-btn');
+    const submitText = document.getElementById('submit-text');
+    const submitIcon = document.getElementById('submit-icon');
+
+    function resetForm() {
+      const t = TRANSLATIONS[currentLang];
+      form.reset();
+      editIdInput.value = '';
+      uploadedImageDataUrl = '';
+      previewImg.src = '';
+      previewWrap.classList.add('hidden');
+      fileNameLabel.textContent = t.noImageSelected;
+      document.querySelector('input[name="part-state"][value="neuve"]').checked = true;
+      formTitle.textContent = t.formTitleAdd;
+      submitText.textContent = t.submitAdd;
+      submitIcon.textContent = '⊕';
+      cancelEditBtn.classList.add('hidden');
+    }
+
+    cancelEditBtn.addEventListener('click', resetForm);
+
+    function startEdit(id) {
+      const t = TRANSLATIONS[currentLang];
+      const part = parts.find(p => p.id === id);
+      if (!part) return;
+      editIdInput.value = part.id;
+      document.getElementById('part-name').value = part.name || '';
+      document.getElementById('part-ref').value = part.ref || '';
+      document.getElementById('part-category').value = part.category || 'قطع غيار';
+      document.getElementById('part-price').value = part.price || '';
+      document.getElementById('part-desc').value = part.desc || '';
+
+      const stateVal = part.state === 'reconditionnee' ? 'reconditionnee' : 'neuve';
+      document.querySelector(`input[name="part-state"][value="${stateVal}"]`).checked = true;
+
+      if (part.image && part.image.startsWith('data:')) {
+        uploadedImageDataUrl = part.image;
+        previewImg.src = part.image;
+        previewWrap.classList.remove('hidden');
+        imageUrlInput.value = '';
+        fileNameLabel.textContent = t.imageAttached;
+      } else {
+        uploadedImageDataUrl = '';
+        imageUrlInput.value = part.image || '';
+        previewImg.src = '';
+        previewWrap.classList.add('hidden');
+        fileNameLabel.textContent = t.noImageSelected;
+      }
+
+      formTitle.textContent = t.formTitleEdit;
+      submitText.textContent = t.submitEdit;
+      submitIcon.textContent = '💾';
+      cancelEditBtn.classList.remove('hidden');
+      form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const t = TRANSLATIONS[currentLang];
+      const id = editIdInput.value;
+      const selectedState = document.querySelector('input[name="part-state"]:checked')?.value || 'neuve';
+
+      const partData = {
+        id: id || 'mc-part-' + Date.now(),
+        name: document.getElementById('part-name').value.trim(),
+        ref: document.getElementById('part-ref').value.trim(),
+        category: document.getElementById('part-category').value,
+        state: selectedState,
+        price: document.getElementById('part-price').value.trim() || t.defaultPrice,
+        desc: document.getElementById('part-desc').value.trim(),
+        image: uploadedImageDataUrl || imageUrlInput.value.trim() || ''
+      };
+
+      if (id) {
+        const idx = parts.findIndex(p => p.id === id);
+        if (idx !== -1) parts[idx] = partData;
+        showToast(t.toastUpdated);
+      } else {
+        parts.unshift(partData);
+        showToast(t.toastAdded);
+      }
+
+      saveParts();
+      resetForm();
+      renderParts();
+    });
+
+    // Delete Modal
+    const deleteModal = document.getElementById('delete-modal');
+    function openDeleteModal(id) {
+      pendingDeleteId = id;
+      deleteModal.classList.remove('hidden');
+    }
+    document.getElementById('cancel-delete-btn').addEventListener('click', () => {
+      pendingDeleteId = null;
+      deleteModal.classList.add('hidden');
+    });
+    document.getElementById('confirm-delete-btn').addEventListener('click', () => {
+      if (pendingDeleteId) {
+        parts = parts.filter(p => p.id !== pendingDeleteId);
+        saveParts();
+        renderParts();
+        showToast(TRANSLATIONS[currentLang].toastDeleted, '🗑️');
+      }
+      pendingDeleteId = null;
+      deleteModal.classList.add('hidden');
+    });
+
+    // Export JSON Backup
+    document.getElementById('export-json-btn').addEventListener('click', () => {
+      const t = TRANSLATIONS[currentLang];
+      try {
+        const dataStr = JSON.stringify(parts, null, 2);
+        const blob = new Blob([dataStr], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `mecac-pieces-${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast(t.toastExported);
+      } catch (e) {
+        showToast(t.toastExportErr, '⚠️');
+      }
+    });
+
+    // Init
+    loadLang();
+    loadParts();
+    applyLanguage(currentLang);
+    updateLockState();
+  </script>
+</body>
+</html>
